@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Trade, MACDDirection, CrossoverType, ExitReason, ResultStatus } from '../types';
 import { calculateTradeFields } from '../utils/tradeCalculations';
-import { FRVP_TEMPLATES, FRVP_DEFAULT_ANALYSIS_TEMPLATES, StrategyTemplateItem } from '../data/strategyTemplates';
+import { FRVP_TEMPLATES, FRVP_DEFAULT_ANALYSIS_TEMPLATES, IDM_TEMPLATES, IDM_DEFAULT_ANALYSIS_TEMPLATES, StrategyTemplateItem } from '../data/strategyTemplates';
 import { X, Plus, Save, Loader2, Bookmark, Check, Sparkles, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -15,7 +15,7 @@ interface TradeFormProps {
   initialData?: Trade;
   onSubmit: (trade: Omit<Trade, 'id'>) => Promise<void> | void;
   onCancel: () => void;
-  onOpenStrategyModal?: () => void;
+  onOpenStrategyModal?: (strategy?: 'frvp' | 'idm') => void;
 }
 
 export const STRATEGY_OPTIONS = [
@@ -23,6 +23,10 @@ export const STRATEGY_OPTIONS = [
   'FRVP Sweep & Reclaim',
   'FRVP CHoCH + BOS',
   'FRVP Inverse Flip (INV)',
+  'IDM Liquidity Engine',
+  'Short IDM',
+  'Long IDM',
+  'IDM Void Ext',
   'Trend Following',
   'Mean Reversion',
   'Breakout',
@@ -55,28 +59,41 @@ export function TradeForm({ initialData, onSubmit, onCancel, onOpenStrategyModal
   const [analysisTemplates, setAnalysisTemplates] = useState<AnalysisTemplate[]>([]);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState('');
-  const [showTemplatesDropdown, setShowTemplatesDropdown] = useState(false);
+  const [templateTab, setTemplateTab] = useState<'frvp' | 'idm'>(() =>
+    initialData?.strategyTags?.some(t => t.includes('IDM')) ? 'idm' : 'frvp'
+  );
 
   useEffect(() => {
     if (initialData) {
       setFormData({ ...initialData });
+      if (initialData.strategyTags?.some(t => t.includes('IDM'))) {
+        setTemplateTab('idm');
+      }
     }
   }, [initialData]);
 
   useEffect(() => {
+    const allDefaults = [...FRVP_DEFAULT_ANALYSIS_TEMPLATES, ...IDM_DEFAULT_ANALYSIS_TEMPLATES];
     const savedTemplates = localStorage.getItem('analysisTemplates');
     if (savedTemplates) {
       try {
-        const parsed = JSON.parse(savedTemplates);
+        const parsed: AnalysisTemplate[] = JSON.parse(savedTemplates);
         if (parsed.length > 0) {
-          setAnalysisTemplates(parsed);
+          const existingNames = new Set(parsed.map(t => t.name));
+          const missingIdm = IDM_DEFAULT_ANALYSIS_TEMPLATES.filter(t => !existingNames.has(t.name));
+          if (missingIdm.length > 0) {
+            const merged = [...parsed, ...missingIdm];
+            setAnalysisTemplates(merged);
+            localStorage.setItem('analysisTemplates', JSON.stringify(merged));
+          } else {
+            setAnalysisTemplates(parsed);
+          }
           return;
         }
       } catch (e) {}
     }
-    // Seed with FRVP reflection templates by default
-    setAnalysisTemplates(FRVP_DEFAULT_ANALYSIS_TEMPLATES);
-    localStorage.setItem('analysisTemplates', JSON.stringify(FRVP_DEFAULT_ANALYSIS_TEMPLATES));
+    setAnalysisTemplates(allDefaults);
+    localStorage.setItem('analysisTemplates', JSON.stringify(allDefaults));
   }, []);
 
   useEffect(() => {
@@ -90,7 +107,6 @@ export function TradeForm({ initialData, onSubmit, onCancel, onOpenStrategyModal
       ...tpl.data,
       dateTime: new Date().toISOString().slice(0, 16)
     });
-    setShowTemplatesDropdown(false);
     toast.success(`Loaded "${tpl.title}" template!`);
   };
 
@@ -198,22 +214,49 @@ export function TradeForm({ initialData, onSubmit, onCancel, onOpenStrategyModal
         <div className="overflow-y-auto p-6 scrollbar-thin">
           <form id="trade-form" onSubmit={handleSubmit} className="space-y-8">
             {/* Quick Strategy Templates Loader */}
-            <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/25 rounded-xl p-4">
+            <div className={`bg-gradient-to-r ${
+              templateTab === 'idm'
+                ? 'from-cyan-500/10 via-cyan-500/5 border-cyan-500/25'
+                : 'from-amber-500/10 via-amber-500/5 border-amber-500/25'
+            } to-transparent border rounded-xl p-4`}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Sparkles className={`w-4 h-4 ${templateTab === 'idm' ? 'text-cyan-500' : 'text-amber-500'}`} />
                   <span className="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
-                    FRVP Strategy Setup Templates
+                    Strategy Setup Templates
                   </span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                    Relatable Setups
-                  </span>
+                  <div className="inline-flex rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setTemplateTab('frvp')}
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
+                        templateTab === 'frvp'
+                          ? 'bg-amber-500 text-zinc-950'
+                          : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      FRVP v7.1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTemplateTab('idm')}
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
+                        templateTab === 'idm'
+                          ? 'bg-cyan-500 text-zinc-950'
+                          : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      Inducement Engine
+                    </button>
+                  </div>
                 </div>
                 {onOpenStrategyModal && (
                   <button
                     type="button"
-                    onClick={onOpenStrategyModal}
-                    className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-medium text-left"
+                    onClick={() => onOpenStrategyModal(templateTab)}
+                    className={`text-xs hover:underline font-medium text-left cursor-pointer ${
+                      templateTab === 'idm' ? 'text-cyan-600 dark:text-cyan-400' : 'text-amber-600 dark:text-amber-400'
+                    }`}
                   >
                     Interactive Strategy Hub &amp; Visualizer &rarr;
                   </button>
@@ -221,12 +264,16 @@ export function TradeForm({ initialData, onSubmit, onCancel, onOpenStrategyModal
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {FRVP_TEMPLATES.map(tpl => (
+                {(templateTab === 'idm' ? IDM_TEMPLATES : FRVP_TEMPLATES).map(tpl => (
                   <button
                     key={tpl.id}
                     type="button"
                     onClick={() => handleApplyStrategyTemplate(tpl)}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 text-zinc-700 dark:text-zinc-300 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${
+                      templateTab === 'idm'
+                        ? 'hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-400'
+                        : 'hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400'
+                    }`}
                   >
                     <span className="font-mono font-bold text-[11px] text-zinc-900 dark:text-zinc-100">{tpl.data.pair}</span>
                     <span className="text-zinc-400">·</span>

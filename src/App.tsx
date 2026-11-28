@@ -20,9 +20,9 @@ import { getActualPips } from './utils/tradeCalculations';
 import { ExportConfigModal } from './components/ExportConfigModal';
 import { exportToCSV, exportToPDF } from './exportUtils';
 import { ImportWizard } from './components/ImportWizard';
-import { FrvpStrategyModal } from './components/FrvpStrategyModal';
-import { FRVP_TEMPLATES } from './data/strategyTemplates';
-import { Plus, ListFilter, TrendingUp, Activity, Download, Moon, Sun, Search, Calendar, LogIn, LogOut, Upload, Sparkles, Loader2, Layers } from 'lucide-react';
+import { FrvpStrategyModal, StrategyHubKey } from './components/FrvpStrategyModal';
+import { FRVP_TEMPLATES, IDM_TEMPLATES } from './data/strategyTemplates';
+import { Plus, ListFilter, TrendingUp, Activity, Download, Moon, Sun, Search, Calendar, LogIn, LogOut, Upload, Sparkles, Loader2, Layers, Crosshair } from 'lucide-react';
 import { auth } from './firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { Toaster, toast } from 'react-hot-toast';
@@ -34,6 +34,8 @@ export default function App() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isExportConfigOpen, setIsExportConfigOpen] = useState(false);
   const [isStrategyModalOpen, setIsStrategyModalOpen] = useState(false);
+  const [activeStrategyHub, setActiveStrategyHub] = useState<StrategyHubKey>('idm');
+  const [bannerStrategy, setBannerStrategy] = useState<StrategyHubKey>('idm');
   const [templateToApply, setTemplateToApply] = useState<any>(null);
   const [editTrade, setEditTrade] = useState<any>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
@@ -285,14 +287,29 @@ export default function App() {
           </div>
           <div className="flex items-center gap-2 md:gap-3">
             <button 
-              onClick={() => setIsStrategyModalOpen(true)}
+              onClick={() => {
+                setActiveStrategyHub('frvp');
+                setIsStrategyModalOpen(true);
+              }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer"
               title="FRVP POC Bounce v7.1 Strategy & Templates"
             >
               <Layers className="w-4 h-4 text-amber-500" />
-              <span className="hidden sm:inline">FRVP Strategy v7.1</span>
-              <span className="sm:hidden">FRVP v7.1</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500 text-zinc-950 font-bold">New</span>
+              <span className="hidden md:inline">FRVP v7.1</span>
+              <span className="md:hidden">FRVP</span>
+            </button>
+            <button 
+              onClick={() => {
+                setActiveStrategyHub('idm');
+                setIsStrategyModalOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer"
+              title="Inducement Engine Liquidity Targets [MarkitTick]"
+            >
+              <Crosshair className="w-4 h-4 text-cyan-500" />
+              <span className="hidden md:inline">IDM Engine</span>
+              <span className="md:hidden">IDM</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-cyan-500 text-zinc-950 font-bold">New</span>
             </button>
             <button 
               onClick={toggleTheme}
@@ -360,56 +377,122 @@ export default function App() {
                   Sign In with Google
                 </button>
                 <button 
-                  onClick={() => setIsStrategyModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 rounded-lg font-medium hover:bg-amber-500/20 transition-colors"
+                  onClick={() => {
+                    setActiveStrategyHub('frvp');
+                    setIsStrategyModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 rounded-lg font-medium hover:bg-amber-500/20 transition-colors cursor-pointer"
                 >
                   <Layers className="w-4 h-4 text-amber-500" />
-                  Explore FRVP v7.1 Strategy &amp; Templates
+                  FRVP v7.1 Templates
+                </button>
+                <button 
+                  onClick={() => {
+                    setActiveStrategyHub('idm');
+                    setIsStrategyModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-cyan-500/10 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 rounded-lg font-medium hover:bg-cyan-500/20 transition-colors cursor-pointer"
+                >
+                  <Crosshair className="w-4 h-4 text-cyan-500" />
+                  Inducement Engine [MarkitTick]
                 </button>
              </div>
            </div>
         ) : (
           <>
             {/* Strategy Spotlight Banner */}
-            <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-zinc-900/10 border border-amber-500/30 rounded-2xl p-4 sm:p-5 mb-8 shadow-sm">
+            <div className={`bg-gradient-to-r ${
+              bannerStrategy === 'idm'
+                ? 'from-cyan-500/10 via-cyan-500/5 border-cyan-500/30'
+                : 'from-amber-500/10 via-amber-500/5 border-amber-500/30'
+            } to-zinc-900/10 border rounded-2xl p-4 sm:p-5 mb-8 shadow-sm transition-colors`}>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-500 shrink-0">
-                    <Layers className="w-5 h-5" />
+                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                    bannerStrategy === 'idm'
+                      ? 'bg-cyan-500/20 border-cyan-500/30 text-cyan-500'
+                      : 'bg-amber-500/20 border-amber-500/30 text-amber-500'
+                  }`}>
+                    {bannerStrategy === 'idm' ? <Crosshair className="w-5 h-5" /> : <Layers className="w-5 h-5" />}
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-sm sm:text-base font-bold font-mono text-zinc-900 dark:text-zinc-100">
-                        FRVP POC Bounce + Sweep&amp;Reclaim / CHoCH-BOS (v7.1)
+                        {bannerStrategy === 'idm'
+                          ? 'Inducement Engine Liquidity Targets [MarkitTick]'
+                          : 'FRVP POC Bounce + Sweep&Reclaim / CHoCH-BOS (v7.1)'}
                       </h3>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                        bannerStrategy === 'idm'
+                          ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/30'
+                          : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                      }`}>
                         Pine Script v6
                       </span>
                     </div>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-                      Multi-session volume profile levels • Fast sweep &amp; reclaim candle closes • Williams 5-bar fractals • v7 Inverse Retests
+                      {bannerStrategy === 'idm'
+                        ? 'Swing 5 IDM Pools • 50 Active Memory • BOS/CHoCH Shifts • ATR-Adaptive SL (1x) • 3-Tier Void Targets (1R / 2R / 3R)'
+                        : 'Multi-session volume profile levels • Fast sweep & reclaim candle closes • Williams 5-bar fractals • v7 Inverse Retests'}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                  <div className="inline-flex rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 p-0.5">
+                    <button
+                      onClick={() => setBannerStrategy('frvp')}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                        bannerStrategy === 'frvp'
+                          ? 'bg-amber-500 text-zinc-950'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      FRVP v7.1
+                    </button>
+                    <button
+                      onClick={() => setBannerStrategy('idm')}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                        bannerStrategy === 'idm'
+                          ? 'bg-cyan-500 text-zinc-950'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      IDM Engine
+                    </button>
+                  </div>
                   <button
-                    onClick={() => setIsStrategyModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-semibold text-xs rounded-xl shadow-sm transition-all whitespace-nowrap cursor-pointer"
+                    onClick={() => {
+                      setActiveStrategyHub(bannerStrategy);
+                      setIsStrategyModalOpen(true);
+                    }}
+                    className={`flex items-center gap-1.5 px-3.5 py-2 font-semibold text-xs rounded-xl shadow-sm transition-all whitespace-nowrap cursor-pointer ${
+                      bannerStrategy === 'idm'
+                        ? 'bg-cyan-500 hover:bg-cyan-600 text-zinc-950'
+                        : 'bg-amber-500 hover:bg-amber-600 text-zinc-950'
+                    }`}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Explore 5 Templates &amp; Script</span>
+                    <span>
+                      Explore {bannerStrategy === 'idm' ? IDM_TEMPLATES.length : FRVP_TEMPLATES.length} Templates &amp; Script
+                    </span>
                   </button>
                 </div>
               </div>
 
-              <div className="mt-3 pt-3 border-t border-amber-500/20 flex flex-wrap items-center gap-2">
+              <div className={`mt-3 pt-3 border-t flex flex-wrap items-center gap-2 ${
+                bannerStrategy === 'idm' ? 'border-cyan-500/20' : 'border-amber-500/20'
+              }`}>
                 <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mr-1">Quick-load templates:</span>
-                {FRVP_TEMPLATES.map(tpl => (
+                {(bannerStrategy === 'idm' ? IDM_TEMPLATES : FRVP_TEMPLATES).map(tpl => (
                   <button
                     key={tpl.id}
                     onClick={() => handleSelectTemplate(tpl.data)}
-                    className="text-[11px] px-2.5 py-1 rounded-md bg-white/80 dark:bg-zinc-900/80 hover:bg-amber-50 dark:hover:bg-amber-500/10 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors flex items-center gap-1 cursor-pointer"
+                    className={`text-[11px] px-2.5 py-1 rounded-md bg-white/80 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors flex items-center gap-1 cursor-pointer ${
+                      bannerStrategy === 'idm'
+                        ? 'hover:bg-cyan-50 dark:hover:bg-cyan-500/10'
+                        : 'hover:bg-amber-50 dark:hover:bg-amber-500/10'
+                    }`}
                   >
                     <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">{tpl.data.pair}</span>
                     <span className="text-zinc-400">·</span>
@@ -738,7 +821,10 @@ export default function App() {
             setTemplateToApply(null);
             setEditTrade(null);
           }} 
-          onOpenStrategyModal={() => setIsStrategyModalOpen(true)}
+          onOpenStrategyModal={(strat) => {
+            setActiveStrategyHub(strat || 'frvp');
+            setIsStrategyModalOpen(true);
+          }}
         />
       )}
 
@@ -763,6 +849,7 @@ export default function App() {
 
       <FrvpStrategyModal 
         isOpen={isStrategyModalOpen}
+        initialStrategy={activeStrategyHub}
         onClose={() => setIsStrategyModalOpen(false)}
         onSelectTemplate={handleSelectTemplate}
       />

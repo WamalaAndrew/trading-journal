@@ -2,13 +2,14 @@ import { Trade } from '../types';
 
 export interface StrategyTemplateItem {
   id: string;
+  strategyId?: 'frvp' | 'idm';
   title: string;
   subtitle: string;
-  badge: 'Sweep & Reclaim' | 'CHoCH + BOS' | 'Inverse Flip (INV)' | 'Invalidation / Cut';
-  direction: 'Long' | 'Short' | 'Long INV' | 'Short INV' | 'Scratch';
+  badge: string;
+  direction: string;
   setupSummary: string;
   data: Omit<Trade, 'id'>;
-  pineModel: 'Sweep & Reclaim' | 'CHoCH + BOS' | 'Either';
+  pineModel: string;
   isInverse: boolean;
   rulesPassed: string[];
   keyLesson: string;
@@ -556,3 +557,336 @@ export const FRVP_DEFAULT_ANALYSIS_TEMPLATES = [
     wouldChange: 'Never place limit orders right on the POC without waiting for candle close verification.'
   }
 ];
+
+export const IDM_TEMPLATES: StrategyTemplateItem[] = [
+  {
+    id: 'idm-short-btcusd-markittick',
+    strategyId: 'idm',
+    title: 'BTCUSD 1H Bearish Short IDM (MarkitTick Setup)',
+    subtitle: '1H BOS & CHoCH liquidity sweep into Bearish Short IDM with 3-tier Void Extensions',
+    badge: 'Short IDM',
+    direction: 'Short IDM',
+    pineModel: 'Inducement Engine (Swing 5 / ATR 14)',
+    isInverse: false,
+    rulesPassed: [
+      'Higher-timeframe Bearish bias confirmed on CRYPTO:BTCUSD • 60 (1H)',
+      'Swing Length = 5 identified internal inducement pool with 50 Active IDM memory',
+      '1H BOS followed by 1H CHoCH confirmed structural shift after liquidity sweep',
+      'Short IDM Entry triggered at 60,647.21',
+      'ATR-Adaptive SL (ATR 14 × 1.0 Mult) placed at 61,334.25 (687.04 pts risk)',
+      'TP1 R:R (1.0) hit at 59,960.17 and TP2 Void Ext 1 (2.0) hit at 59,273.14 targeting TP3 Void Ext 2 (58,586.10)'
+    ],
+    keyLesson: 'Let the Inducement Engine sweep internal swing highs (Swing Length 5) and print 1H CHoCH before entering; ATR-Adaptive SL prevents premature stop-outs.',
+    setupSummary: 'Exact MarkitTick BTCUSD 1H setup: Price swept internal inducement liquidity, printed 1H BOS and 1H CHoCH in a bearish trend, and triggered a Short IDM at 60,647.21. With ATR-Adaptive SL (1x ATR) at 61,334.25, price expanded cleanly through TP1 (59,960.17) and TP2 Void Ext 1 (59,273.14) toward TP3 Void Ext 2 (58,586.10).',
+    data: {
+      dateTime: '2026-11-27T09:15',
+      pair: 'BTCUSD',
+      timeframe: '1H (MarkitTick IDM)',
+      macd4hDirection: 'Bearish',
+      macd1hCrossover: 'Below zero',
+      rsiAtEntry: 42,
+      entryPrice: 60647.21,
+      stopLossPrice: 61334.25,
+      stopLossPips: 687,
+      takeProfitPrice: 59273.14,
+      takeProfitRR: 2.0,
+      exitPrice: 59273.14,
+      exitReason: 'Hit TP',
+      resultStatus: 'Win',
+      resultPips: 1374.1,
+      didWell: 'Aligned with the 1H Bearish bias and trusted the ATR-Adaptive SL (61,334.25) while holding to TP2 Void Ext 1.',
+      wouldChange: 'Leave a 25% runner for TP3 Void Ext 2 (58,586.10 / 3.0R) instead of closing the full position at TP2.',
+      strategyTags: ['IDM Liquidity Engine', 'Short IDM', 'IDM Void Ext', 'Swing'],
+      notes: 'Inducement Engine Liquidity Targets [MarkitTick]. Settings: Swing Length 5, ATR Length 14, Max IDM Memory 50 (50 Active). ATR-Adaptive SL Mult 1.0 -> 61334.25. Entry 60647.21 -> TP1 59960.17 (1R), TP2 Void Ext 1 59273.14 (2R), TP3 Void Ext 2 58586.10 (3R).'
+    }
+  },
+  {
+    id: 'idm-long-eurusd-sweep',
+    strategyId: 'idm',
+    title: 'EURUSD 1H Bullish Long IDM Sweep',
+    subtitle: 'Sell-side inducement swept below 5-bar swing low followed by bullish 1H CHoCH',
+    badge: 'Long IDM',
+    direction: 'Long IDM',
+    pineModel: 'Inducement Engine (Swing 5 / ATR 14)',
+    isInverse: false,
+    rulesPassed: [
+      'Bullish D1 MTF structure with active sell-side inducement pool tracked in Max IDM Memory (50)',
+      'London session wicked below Swing Length 5 low at 1.0525, clearing retail stops',
+      'Bullish 1H CHoCH closed at 1.0542 confirming Long IDM activation',
+      'ATR-Adaptive SL (14-period ATR × 1.0) placed at 1.0518 (24 pips risk)',
+      'TP1 R:R (1.0) hit at 1.0566 and TP2 Void Ext 1 (2.0) reached at 1.0590'
+    ],
+    keyLesson: 'Retail stop-runs below obvious 5-bar swing lows are the fuel for Long IDM expansions into opposing liquidity voids.',
+    setupSummary: 'EURUSD drifted below a clean 1H swing low during London open, sweeping inducement liquidity. Once the 1H CHoCH candle closed bullish at 1.0542, Long IDM fired with a 24-pip ATR-Adaptive SL and captured 2.0R at TP2 Void Ext 1.',
+    data: {
+      dateTime: '2026-11-25T08:30',
+      pair: 'EURUSD',
+      timeframe: '1H (MarkitTick IDM)',
+      macd4hDirection: 'Bullish',
+      macd1hCrossover: 'Above zero',
+      rsiAtEntry: 47,
+      entryPrice: 1.0542,
+      stopLossPrice: 1.0518,
+      stopLossPips: 24,
+      takeProfitPrice: 1.0590,
+      takeProfitRR: 2.0,
+      exitPrice: 1.0590,
+      exitReason: 'Hit TP',
+      resultStatus: 'Win',
+      resultPips: 48,
+      didWell: 'Waited for the sell-side inducement sweep and 1H CHoCH confirmation before entering Long IDM.',
+      wouldChange: 'Take partial profit at TP1 (1.0R) to make the rest of the trade completely risk-free.',
+      strategyTags: ['IDM Liquidity Engine', 'Long IDM', 'Swing'],
+      notes: 'Inducement Engine Long IDM on EURUSD 1H. Swing Length 5, ATR 14 Adaptive SL (1x). Entry 1.0542, SL 1.0518 (24p), TP1 1.0566 (1R), TP2 Void Ext 1 1.0590 (2R).'
+    }
+  },
+  {
+    id: 'idm-void-ext-xauusd',
+    strategyId: 'idm',
+    title: 'XAUUSD 1H IDM Void Extension 2 (3.0R Runner)',
+    subtitle: 'Full 3R liquidity void expansion after NY session inducement raid & BOS',
+    badge: 'IDM Void Ext',
+    direction: 'Short IDM',
+    pineModel: 'Inducement Engine (Swing 5 / ATR 14)',
+    isInverse: false,
+    rulesPassed: [
+      'Bearish 1H trend with prior 1H BOS confirming institutional distribution',
+      'NY open rallied into an active IDM high pool (age 28 bars in memory)',
+      'Bearish sweep & 1H CHoCH printed at 2,658.00 triggering Short IDM',
+      'ATR-Adaptive SL (1x ATR) set at 2,664.00 (60 pips risk)',
+      'Price sliced through TP1 (2,652.00) and TP2 (2,646.00) straight to TP3 Void Ext 2 at 2,640.00 (3.0R)'
+    ],
+    keyLesson: 'When an IDM sweep occurs inside an unfilled liquidity void, TP3 Void Ext 2 (3.0R) frequently fills without deep pullbacks.',
+    setupSummary: 'Gold raided a 28-bar-old inducement high at NY open, printed a sharp 1H CHoCH, and plunged through a thin liquidity void. Holding the runner to TP3 Void Ext 2 delivered +180 pips (3.0R).',
+    data: {
+      dateTime: '2026-11-22T14:00',
+      pair: 'XAUUSD',
+      timeframe: '1H (MarkitTick IDM)',
+      macd4hDirection: 'Bearish',
+      macd1hCrossover: 'Below zero',
+      rsiAtEntry: 54,
+      entryPrice: 2658.0,
+      stopLossPrice: 2664.0,
+      stopLossPips: 60,
+      takeProfitPrice: 2640.0,
+      takeProfitRR: 3.0,
+      exitPrice: 2640.0,
+      exitReason: 'Hit TP',
+      resultStatus: 'Win',
+      resultPips: 180,
+      didWell: 'Held core position through minor 1R consolidation to capture the full TP3 Void Ext 2 target.',
+      wouldChange: 'Could have logged the exact bar age (28 Bars) in notes right at entry for later review.',
+      strategyTags: ['IDM Liquidity Engine', 'Short IDM', 'IDM Void Ext'],
+      notes: 'XAUUSD Short IDM targeting TP3 Void Ext 2 (3.0R). ATR-Adaptive SL = 60 pips. TP1 2652 (1R), TP2 Void Ext 1 2646 (2R), TP3 Void Ext 2 2640 (3R) hit cleanly.'
+    }
+  },
+  {
+    id: 'idm-invalidation-us100',
+    strategyId: 'idm',
+    title: 'US100 Premature IDM Entry (Invalidation Cut)',
+    subtitle: 'Shorted first inducement wick before 1H CHoCH close; stopped by ATR SL',
+    badge: 'Invalidation / Cut',
+    direction: 'Scratch',
+    pineModel: 'Inducement Engine (Swing 5 / ATR 14)',
+    isInverse: false,
+    rulesPassed: [
+      'Active IDM memory tracked 50 pools near 20,850 on US100 1H',
+      'Mistake: Shorted the initial wick above IDM before 1H CHoCH confirmation',
+      'Rule Check: Momentum continued higher through the level (no bearish CHoCH)',
+      'ATR-Adaptive SL at 20,900 (-50 pts) protected account from a 200-pt short squeeze'
+    ],
+    keyLesson: 'An inducement sweep alone is NOT an entry — wait for the CHoCH structure shift to confirm the sweep actually trapped buyers/sellers.',
+    setupSummary: 'US100 tapped an active 1H IDM high at 20,850. Entered prematurely expecting an immediate reversal without waiting for 1H CHoCH. Price kept trending higher and hit the 1x ATR-Adaptive SL at 20,900.',
+    data: {
+      dateTime: '2026-11-20T15:30',
+      pair: 'US100',
+      timeframe: '1H (MarkitTick IDM)',
+      macd4hDirection: 'Mixed',
+      macd1hCrossover: 'Above zero',
+      rsiAtEntry: 68,
+      entryPrice: 20850,
+      stopLossPrice: 20900,
+      stopLossPips: 50,
+      takeProfitPrice: 20750,
+      takeProfitRR: 2.0,
+      exitPrice: 20900,
+      exitReason: 'Hit SL',
+      resultStatus: 'Loss',
+      resultPips: -50,
+      didWell: 'Respected the fixed 1x ATR-Adaptive SL without widening stop or averaging down.',
+      wouldChange: 'Wait for the 1H CHoCH label/close confirmation before executing Short IDM.',
+      strategyTags: ['IDM Liquidity Engine', 'Short IDM'],
+      notes: 'Discipline review: Shorted IDM sweep before 1H CHoCH confirmed. 1x ATR SL took me out cleanly at -1R.'
+    }
+  }
+];
+
+export const IDM_PINE_SCRIPT_CODE = `//@version=6
+// ============================================================================
+// Inducement Engine Liquidity Targets [MarkitTick]
+//
+// CORE LOGIC
+//   * IDM CORE: Detects internal & external swing highs/lows (Swing Length = 5)
+//     and stores up to Max IDM Memory (50) active inducement liquidity pools.
+//   * STRUCTURE: Plots real-time BOS (Break of Structure) & CHoCH (Change of
+//     Character) to confirm when an inducement sweep reverses into trend flow.
+//   * ENTRY & RISK:
+//       - ATR-Adaptive SL: Uses ATR(14) * ATR SL Mult (1.0) beyond sweep extreme
+//       - TP1 R:R        : 1.0R base target
+//       - TP2 Void Ext 1 : 2.0R liquidity void extension 1
+//       - TP3 Void Ext 2 : 3.0R liquidity void extension 2
+//   * HUD DASHBOARD: Top-right table showing Bias, Signal (Long/Short IDM),
+//     Entry, TP1, TP2, TP3, SL, Bar Age, and Active IDM Memory count.
+// ============================================================================
+
+indicator("Inducement Engine Liquidity Targets [MarkitTick]", overlay=true, max_lines_count=500, max_labels_count=500)
+
+// ----------------------------------------------------------------------------
+// INPUTS (Matched to MarkitTick Defaults)
+// ----------------------------------------------------------------------------
+grp_idm = "IDM CORE"
+swingLen     = input.int(5,  "Swing Length",   minval=2, maxval=25, group=grp_idm)
+atrLen       = input.int(14, "ATR Length",     minval=1, group=grp_idm)
+maxIdmMemory = input.int(50, "Max IDM Memory", minval=5, maxval=100, group=grp_idm)
+
+grp_risk = "ENTRY & RISK"
+useAtrSl     = input.bool(true,  "ATR-Adaptive SL",  group=grp_risk)
+atrSlMult    = input.float(1.0,  "ATR SL Mult",      minval=0.2, step=0.1, group=grp_risk)
+tp1RR        = input.float(1.0,  "TP1 R:R",          minval=0.5, step=0.25, group=grp_risk)
+tp2VoidExt1  = input.float(2.0,  "TP2 Void Ext 1",   minval=1.0, step=0.25, group=grp_risk)
+tp3VoidExt2  = input.float(3.0,  "TP3 Void Ext 2",   minval=1.5, step=0.25, group=grp_risk)
+showTargets  = input.bool(true,  "Show Target Lines", group=grp_risk)
+showSlLine   = input.bool(true,  "Show SL Line",      group=grp_risk)
+showEntryLine= input.bool(true,  "Show Entry Line",   group=grp_risk)
+
+// ----------------------------------------------------------------------------
+// SWING & INDUCEMENT POOL MEMORY
+// ----------------------------------------------------------------------------
+atrVal = ta.atr(atrLen)
+ph = ta.pivothigh(high, swingLen, swingLen)
+pl = ta.pivotlow(low, swingLen, swingLen)
+
+type IdmPool
+    float price
+    int barIdx
+    bool isHigh
+    bool swept
+
+var IdmPool[] idmPools = array.new<IdmPool>()
+var int trendBias = 0 // 1 = Bullish, -1 = Bearish
+var float lastSwingHigh = na
+var float lastSwingLow  = na
+
+if not na(ph)
+    lastSwingHigh := ph
+    array.push(idmPools, IdmPool.new(ph, bar_index - swingLen, true, false))
+    if array.size(idmPools) > maxIdmMemory
+        array.shift(idmPools)
+
+if not na(pl)
+    lastSwingLow := pl
+    array.push(idmPools, IdmPool.new(pl, bar_index - swingLen, false, false))
+    if array.size(idmPools) > maxIdmMemory
+        array.shift(idmPools)
+
+// ----------------------------------------------------------------------------
+// BOS / CHoCH DETECTION & IDM SWEEP SIGNALS
+// ----------------------------------------------------------------------------
+bool bullBos   = not na(lastSwingHigh) and ta.crossover(close, lastSwingHigh) and trendBias == 1
+bool bearBos   = not na(lastSwingLow)  and ta.crossunder(close, lastSwingLow) and trendBias == -1
+bool bullChoch = not na(lastSwingHigh) and ta.crossover(close, lastSwingHigh) and trendBias != 1
+bool bearChoch = not na(lastSwingLow)  and ta.crossunder(close, lastSwingLow) and trendBias != -1
+
+if bullBos or bullChoch
+    trendBias := 1
+    label.new(bar_index, high, timeframe.period + (bullChoch ? " CHoCH" : " BOS"),
+              style=label.style_label_down, color=color.new(color.aqua, 80), textcolor=color.aqua, size=size.tiny)
+
+if bearBos or bearChoch
+    trendBias := -1
+    label.new(bar_index, low, timeframe.period + (bearChoch ? " CHoCH" : " BOS"),
+              style=label.style_label_up, color=color.new(color.red, 80), textcolor=color.red, size=size.tiny)
+
+// Track Sweeps & Active Trade Targets
+var string activeSignal = "Waiting"
+var float entryPx = na
+var float slPx    = na
+var float tp1Px   = na
+var float tp2Px   = na
+var float tp3Px   = na
+var int   signalBar = na
+
+// Evaluate Inducement Sweeps
+int activeCount = array.size(idmPools)
+if activeCount > 0
+    for i = activeCount - 1 to 0
+        IdmPool pool = array.get(idmPools, i)
+        if not pool.swept
+            if pool.isHigh and high > pool.price and close < pool.price and trendBias == -1
+                pool.swept := true
+                activeSignal := "Short IDM"
+                entryPx := close
+                float riskDist = useAtrSl ? (atrVal * atrSlMult) : math.max(high - close, atrVal * 0.5)
+                slPx  := entryPx + riskDist
+                tp1Px := entryPx - (riskDist * tp1RR)
+                tp2Px := entryPx - (riskDist * tp2VoidExt1)
+                tp3Px := entryPx - (riskDist * tp3VoidExt2)
+                signalBar := bar_index
+                break
+            else if not pool.isHigh and low < pool.price and close > pool.price and trendBias == 1
+                pool.swept := true
+                activeSignal := "Long IDM"
+                entryPx := close
+                float riskDist = useAtrSl ? (atrVal * atrSlMult) : math.max(close - low, atrVal * 0.5)
+                slPx  := entryPx - riskDist
+                tp1Px := entryPx + (riskDist * tp1RR)
+                tp2Px := entryPx + (riskDist * tp2VoidExt1)
+                tp3Px := entryPx + (riskDist * tp3VoidExt2)
+                signalBar := bar_index
+                break
+
+// Plot Active Execution Lines
+plot(showEntryLine ? entryPx : na, "IDM Entry", color=color.orange, linewidth=2, style=plot.style_linebr)
+plot(showSlLine    ? slPx    : na, "IDM SL",    color=color.red,    linewidth=2, style=plot.style_linebr)
+plot(showTargets   ? tp1Px   : na, "TP1 (1R)",  color=color.aqua,   linewidth=1, style=plot.style_linebr)
+plot(showTargets   ? tp2Px   : na, "TP2 Void1", color=color.blue,   linewidth=1, style=plot.style_linebr)
+plot(showTargets   ? tp3Px   : na, "TP3 Void2", color=color.navy,   linewidth=1, style=plot.style_linebr)
+
+// ----------------------------------------------------------------------------
+// TOP-RIGHT HUD DASHBOARD TABLE
+// ----------------------------------------------------------------------------
+var table hud = table.new(position.top_right, 2, 9, bgcolor=color.new(#0c0e14, 15), border_color=color.new(color.gray, 70), border_width=1)
+if barstate.islast
+    table.cell(hud, 0, 0, syminfo.prefix + ":" + syminfo.ticker, text_color=color.gray, text_size=size.tiny)
+    table.cell(hud, 1, 0, timeframe.period, text_color=color.gray, text_size=size.tiny)
+    table.cell(hud, 0, 1, "Bias", text_color=color.silver, text_size=size.small)
+    table.cell(hud, 1, 1, trendBias == -1 ? "Bearish" : trendBias == 1 ? "Bullish" : "Neutral", text_color=trendBias == -1 ? color.red : color.aqua, text_size=size.small)
+    table.cell(hud, 0, 2, "Signal", text_color=color.silver, text_size=size.small)
+    table.cell(hud, 1, 2, activeSignal, text_color=str.contains(activeSignal, "Short") ? color.red : color.aqua, text_size=size.small)
+    table.cell(hud, 0, 3, "Entry", text_color=color.silver, text_size=size.tiny)
+    table.cell(hud, 1, 3, str.tostring(entryPx, format.mintick), text_color=color.orange, text_size=size.small)
+    table.cell(hud, 0, 4, "TP1 (" + str.tostring(tp1RR) + "R)", text_color=color.silver, text_size=size.tiny)
+    table.cell(hud, 1, 4, str.tostring(tp1Px, format.mintick), text_color=color.aqua, text_size=size.small)
+    table.cell(hud, 0, 5, "TP2 Void 1", text_color=color.silver, text_size=size.tiny)
+    table.cell(hud, 1, 5, str.tostring(tp2Px, format.mintick), text_color=color.blue, text_size=size.small)
+    table.cell(hud, 0, 6, "TP3 Void 2", text_color=color.silver, text_size=size.tiny)
+    table.cell(hud, 1, 6, str.tostring(tp3Px, format.mintick), text_color=color.blue, text_size=size.small)
+    table.cell(hud, 0, 7, "SL", text_color=color.silver, text_size=size.tiny)
+    table.cell(hud, 1, 7, str.tostring(slPx, format.mintick), text_color=color.red, text_size=size.small)
+    table.cell(hud, 0, 8, "Memory", text_color=color.silver, text_size=size.tiny)
+    table.cell(hud, 1, 8, str.tostring(activeCount) + " Active", text_color=color.red, text_size=size.small)
+`;
+
+export const IDM_DEFAULT_ANALYSIS_TEMPLATES = [
+  {
+    name: 'IDM Sweep + 1H CHoCH Execution',
+    didWell: 'Waited for the 5-bar swing inducement pool sweep and 1H CHoCH confirmation before entering, using ATR-Adaptive SL.',
+    wouldChange: 'Scale partials at TP1 (1R) and TP2 Void Ext 1 (2R) while trailing SL to breakeven for TP3 Void Ext 2.'
+  },
+  {
+    name: 'IDM Premature Entry (No CHoCH)',
+    didWell: 'Respected the 1x ATR-Adaptive SL cleanly without moving my stop when momentum continued.',
+    wouldChange: 'Never anticipate an IDM reversal without a confirmed CHoCH candle close.'
+  }
+];
+
